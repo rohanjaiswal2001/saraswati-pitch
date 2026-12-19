@@ -16,12 +16,17 @@ function rest(i) {            // stand on product i
 }
 function queue() { clearTimeout(timer); if (running && inView && !document.hidden) timer = setTimeout(move, HOLD); }
 async function move() {       // run the line until the next product is in front
-  if (!video.duration || video.readyState < 2) return queue();
-  const len = video.duration / N, from = at, to = (at + 1) % N, end = (from + 1) * len;
-  moving = true;
+  clearTimeout(timer); moving = true;
+  const from = at, to = (at + 1) % N;
+  if (video.readyState < 2) {  // phones load nothing until play() is called, so ask before waiting
+    try { await video.play(); video.pause(); } catch { if (moving) rest(from); return; }
+    if (!moving) return;
+  }
+  const len = video.duration / N, end = (from + 1) * len;
   if (Math.abs(video.currentTime - from * len) > .05) { video.currentTime = from * len; await new Promise(r => video.addEventListener('seeked', r, { once: true })); }
   if (!moving) return;
-  try { await video.play(); } catch { return rest(from); }
+  try { await video.play(); } catch { if (moving) rest(from); return; }
+  if (!moving) return;
   film.classList.add('live');
   const watch = () => {
     if (!moving) return;
@@ -35,6 +40,8 @@ async function move() {       // run the line until the next product is in front
 function setRunning(v) { running = v; play.textContent = v ? 'Pause line' : 'Run line'; if (v) { if (!moving) move(); } else clearTimeout(timer); }
 tabs.forEach((t, i) => t.onclick = () => { setRunning(false); rest(i); });
 play.onclick = () => setRunning(!running);
+// Low Power Mode blocks a film from starting by itself, but allows it from a touch.
+addEventListener('touchend', () => { if (running && inView && !moving) move(); }, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!moving) queue(); });
 new IntersectionObserver(e => { inView = e[0].isIntersecting; if (!moving) queue(); }).observe(film);
 mark(0); queue();
