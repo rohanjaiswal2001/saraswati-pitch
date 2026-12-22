@@ -60,3 +60,17 @@ state.onchange = () => {
   document.querySelector('#count').textContent = `${n} dealer${n === 1 ? '' : 's'}`;
 };
 document.querySelector('form').onsubmit = e => { e.preventDefault(); e.target.querySelector('[role=status]').textContent = 'This is a design concept, so nothing was sent.'; };
+
+// ---------- day and night ----------
+// The page head sets the mode from the visitor's own clock. This keeps it right while the page stays open.
+const root = document.documentElement, modeBtn = document.querySelector('.mode');
+let chosen = false;           // the button wins until the page is opened again
+const setMode = m => {
+  root.dataset.mode = m;
+  modeBtn.setAttribute('aria-label', m === 'night' ? 'Switch to day mode' : 'Switch to night mode');
+};
+const syncMode = () => { if (!chosen && root.dataset.mode !== clockMode()) setMode(clockMode()); };
+modeBtn.onclick = () => { chosen = true; setMode(root.dataset.mode === 'night' ? 'day' : 'night'); };
+setMode(root.dataset.mode);
+setInterval(syncMode, 30000);
+document.addEventListener('visibilitychange', syncMode);
