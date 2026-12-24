@@ -70,7 +70,34 @@ const setMode = m => {
   modeBtn.setAttribute('aria-label', m === 'night' ? 'Switch to day mode' : 'Switch to night mode');
 };
 const syncMode = () => { if (!chosen && root.dataset.mode !== clockMode()) setMode(clockMode()); };
-modeBtn.onclick = () => { chosen = true; setMode(root.dataset.mode === 'night' ? 'day' : 'night'); };
+modeBtn.onclick = () => {     // the page cross-fades where the browser can do it
+  chosen = true;
+  const flip = () => setMode(root.dataset.mode === 'night' ? 'day' : 'night');
+  document.startViewTransition && !still ? document.startViewTransition(flip) : flip();
+};
 setMode(root.dataset.mode);
 setInterval(syncMode, 30000);
 document.addEventListener('visibilitychange', syncMode);
+
+// ---------- finish ----------
+// Sections settle in once as they arrive. Items in a row follow each other.
+feats.forEach((f, k) => f.style.setProperty('--i', k % 3));
+if (root.classList.contains('anim')) {
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
+  const add = (sel, cls) => document.querySelectorAll(sel).forEach(el => {
+    el.classList.add(cls); seen.observe(el);
+    if (el.matches('.prods li,.feats li,.inds li')) el.style.setProperty('--i', [...el.parentNode.children].indexOf(el) % (el.closest('.inds') ? 4 : 3));
+  });
+  add('main h2,.go,.about>div,.feats li,.prods li,.inds li,.dealers ul,.contact>*,.sign', 'rv');
+  add('.about>img', 'wipe');
+}
+// A hairline under the header once the page has moved, and a line under the section being read.
+const head = document.querySelector('header'), stuck = () => head.classList.toggle('stuck', scrollY > 8);
+addEventListener('scroll', stuck, { passive: true }); stuck();
+const spy = new IntersectionObserver(es => es.forEach(e => {
+  const a = nav.querySelector(`a[href="#${e.target.id}"]:not(.cta)`);
+  if (a) e.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+}), { rootMargin: '-45% 0px -54% 0px' });
+document.querySelectorAll('main [id]:is(section)').forEach(x => spy.observe(x));
+// A product card opens the form with that product chosen.
+document.querySelectorAll('[data-p]').forEach(a => a.addEventListener('click', () => { document.querySelector('form select').value = a.dataset.p; }));
